@@ -49,7 +49,7 @@ else
 	else
 		# - https://github.com/termux/TermuxAm/commit/598a9c06
 		if [ -w "$AM_APK_TMP_PATH" ]; then
-			chmod 0400 "$AM_APK_TMP_PATH"
+			/system/bin/chmod 0400 "$AM_APK_TMP_PATH"
 		fi
 
 		export CLASSPATH="$AM_APK_TMP_PATH"
