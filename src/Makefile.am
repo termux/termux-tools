@@ -21,3 +21,11 @@ AM_CFLAGS = -Wall -Wextra -pedantic
 bin_PROGRAMS = cmd
 
 cmd_SOURCES = cmd.c
+
+# A shared library built without libtool.
+dexfiledir = $(libdir)
+dexfile_PROGRAMS = libtermux-dexfile.so
+
+libtermux_dexfile_so_SOURCES = termux_dexfile.c
+libtermux_dexfile_so_CFLAGS = $(AM_CFLAGS) -fPIC -fvisibility=hidden
+libtermux_dexfile_so_LDFLAGS = -shared

@@ -29,6 +29,8 @@ bin_SCRIPTS += df getprop logcat ping ping6 pm settings top
 CLEANFILES = $(bin_SCRIPTS)
 
 do_subst = sed -e "s%[@]TERMUX_PREFIX[@]%$(termux_prefix)%g" \
+	       -e "s%[@]LIBDIR[@]%$(libdir)%g" \
+	       -e "s%[@]TERMUX_POINTER_SIZE[@]%$(termux_pointer_size)%g" \
 	       -e "s%[@]TERMUX_APP_PACKAGE[@]%${termux_app_package}%g" \
 	       -e "s%[@]TERMUX_BASE_DIR[@]%${termux_base_dir}%g" \
 	       -e "s%[@]TERMUX_CACHE_DIR[@]%${termux_cache_dir}%g" \

@@ -10,5 +10,11 @@ else
 	DALVIKVM="/system/bin/dalvikvm"
 fi
 
+# The preloaded library only fits a dalvikvm of the same bitness.
+if [ @TERMUX_POINTER_SIZE@ = 4 ] && [ -x "${DALVIKVM}32" ]; then
+	DALVIKVM="${DALVIKVM}32"
+fi
+
 unset LD_LIBRARY_PATH LD_PRELOAD
+export LD_PRELOAD="@LIBDIR@/libtermux-dexfile.so"
 exec "$DALVIKVM" -Xusejit:true -Xnoimage-dex2oat -Djava.io.tmpdir="@TERMUX_PREFIX@/tmp" "$@"
