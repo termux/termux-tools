@@ -449,14 +449,14 @@ case "$TERMUX_APP_PACKAGE_MANAGER" in
 		case "$CMD" in
 			f*) dpkg -L "$@";;
 			sh*|inf*) apt show "$@";;
-			add|i*) select_mirror; update_apt_cache; apt install "$@";;
+			add|i|in|install) select_mirror; update_apt_cache; apt install "$@";;
 			autoc*) apt autoclean;;
 			cl*) apt clean;;
 			list-a*) apt list "$@";;
 			list-i*) apt list --installed "$@";;
 			rei*) apt install --reinstall "$@";;
 			se*) select_mirror; update_apt_cache; apt search "$@";;
-			un*|rem*|rm|del*) apt remove "$@";;
+			uninstall|remove|rm|del|delete) apt remove "$@";;
 			upd*) select_mirror; apt update;;
 			up|upg*) select_mirror; apt update; apt full-upgrade "$@";;
 			*) ERROR=true;;
@@ -465,14 +465,14 @@ case "$TERMUX_APP_PACKAGE_MANAGER" in
 		case "$CMD" in
 			f*) pacman -Ql "$@";;
 			sh*|inf*) pacman -Qi "$@";;
-			add|i*) pacman -Sy --needed "$@";;
+			add|i|in|install) pacman -Sy --needed "$@";;
 			autoc*) pacman -Sc;;
 			cl*) pacman -Scc;;
 			list-a*) pacman -Sl "$@";;
 			list-i*) pacman -Q "$@";;
 			rei*) pacman -S "$@";;
 			se*) pacman -Sys "$@";;
-			un*|rem*|rm|del*) pacman -Rcns "$@";;
+			uninstall|remove|rm|del|delete) pacman -Rcns "$@";;
 			upd*) pacman -Sy "$@";;
 			up|upg*) pacman -Syu "$@";;
 			*) ERROR=true;;
