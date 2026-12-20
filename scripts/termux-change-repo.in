@@ -147,14 +147,77 @@ select_individual_mirror() {
 }
 
 usage() {
-   echo "Usage: termux-change-repo"
+   echo "Usage: termux-change-repo [--repo <mirror|group> | <mirror|group>]"
    echo ""
    echo "termux-change-repo is a utility used to simplify which mirror(s)"
    echo "pkg (our apt wrapper) should use."
 }
 
+select_mirror_by_name() {
+    local target="$1"
+
+    if [ -z "$target" ] || [[ "$target" == */* ]]; then
+        echo "[!] Error: unknown mirror: '$target'. Exiting" >&2
+        exit 1
+    fi
+
+    case "$target" in
+        all|asia|chinese_mainland|europe|north_america|oceania|russia|south_america)
+            echo "[*] Mirror group $target selected"
+            unlink_and_link "${MIRROR_BASE_DIR}/$target"
+            return 0
+            ;;
+        default)
+            if [ -f "${MIRROR_BASE_DIR}/default" ]; then
+                echo "[*] Mirror default selected"
+                unlink_and_link "${MIRROR_BASE_DIR}/default"
+                return 0
+            fi
+            ;;
+    esac
+
+    case "$target" in
+        *.dpkg-old|*.dpkg-new|*~)
+            echo "[!] Error: unknown mirror: '$target'. Exiting" >&2
+            exit 1
+            ;;
+    esac
+
+    local group
+    for group in asia chinese_mainland europe north_america oceania russia south_america; do
+        if [ -f "${MIRROR_BASE_DIR}/${group}/${target}" ]; then
+            echo "[*] Mirror ${target} selected"
+            unlink_and_link "${MIRROR_BASE_DIR}/${group}/${target}"
+            return 0
+        fi
+    done
+
+    echo "[!] Error: unknown mirror: '$target'. Exiting" >&2
+    exit 1
+}
+
+REQUESTED_MIRROR=""
 if [ $# -gt 0 ]; then
-    usage
+    case "$1" in
+        --repo)
+            if [ $# -ne 2 ] || [ -z "$2" ]; then
+                usage >&2
+                exit 1
+            fi
+            REQUESTED_MIRROR="$2"
+            ;;
+        -*)
+            usage >&2
+            exit 1
+            ;;
+        *)
+            if [ $# -ne 1 ]; then
+                usage >&2
+                exit 1
+            fi
+            REQUESTED_MIRROR="$1"
+            ;;
+    esac
 fi
 
 if ! command -v apt 1>/dev/null; then
@@ -168,43 +231,47 @@ if [ "$TERMUX_APP_PACKAGE_MANAGER" = "pacman" ]; then
     [[ "${REPLY}" =~ ^[Nn]$ ]] && exit
 fi
 
-mkdir -p "@TERMUX_PREFIX@/tmp" || exit $?
+if [ -n "$REQUESTED_MIRROR" ]; then
+    select_mirror_by_name "$REQUESTED_MIRROR"
+else
+    mkdir -p "@TERMUX_PREFIX@/tmp" || exit $?
 
-TEMPFILE="$(mktemp "@TERMUX_PREFIX@/tmp/termux-change-repo.XXXXXX")"
+    TEMPFILE="$(mktemp "@TERMUX_PREFIX@/tmp/termux-change-repo.XXXXXX")"
 
-MODES=()
-MODES+=("Mirror group" "Rotate between several mirrors (recommended)")
-MODES+=("Single mirror" "Choose a single mirror to use")
-dialog \
-    --title "termux-change-repo" --clear \
-    --menu "Do you want to choose a mirror group or a single mirror?" 0 0 0 \
-    "${MODES[@]}" --and-widget \
-    2> "$TEMPFILE"
-retval=$?
-clear
+    MODES=()
+    MODES+=("Mirror group" "Rotate between several mirrors (recommended)")
+    MODES+=("Single mirror" "Choose a single mirror to use")
+    dialog \
+        --title "termux-change-repo" --clear \
+        --menu "Do you want to choose a mirror group or a single mirror?" 0 0 0 \
+        "${MODES[@]}" --and-widget \
+        2> "$TEMPFILE"
+    retval=$?
+    clear
 
-case $retval in
-    0)
-        case "$(cat "$TEMPFILE")" in
-        "Mirror group")
-            select_repository_group
+    case $retval in
+        0)
+            case "$(cat "$TEMPFILE")" in
+            "Mirror group")
+                select_repository_group
+                ;;
+            "Single mirror")
+                select_individual_mirror
+                ;;
+            esac
             ;;
-        "Single mirror")
-            select_individual_mirror
+        1)
+            # Cancel pressed
+            exit
             ;;
-        esac
-        ;;
-    1)
-        # Cancel pressed
-        exit
-        ;;
-    255)
-        # Esc pressed
-        exit
-        ;;
-esac
+        255)
+            # Esc pressed
+            exit
+            ;;
+    esac
 
-rm "$TEMPFILE"
+    rm "$TEMPFILE"
+fi
 
 echo "[*] pkg --check-mirror update"
 TERMUX_APP_PACKAGE_MANAGER=apt pkg --check-mirror update
