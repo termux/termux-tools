@@ -13,6 +13,13 @@ You should have received a copy of the GNU General Public License
 along with termux-tools.  If not, see
 <https://www.gnu.org/licenses/>.  */
 
+/* Wrapper around /system/bin/cmd that relays stdin, stdout, and stderr
+ * through anonymous pipes to avoid SELinux restrictions when passing
+ * caller file descriptors directly to /system/bin/cmd.
+ *
+ * Replaces the old shell wrapper script (which could not reliably relay
+ * all three streams without /dev/null or command-substitution workarounds). */
+
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
