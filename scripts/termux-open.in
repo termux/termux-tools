@@ -38,6 +38,16 @@ fi
 FILE="$1"
 if [ -f "$FILE" ]; then
 	FILE=$(realpath "$FILE")
+	_allow_ext=0
+	for _props in "$HOME/.termux/termux.properties" "$HOME/.config/termux/termux.properties"; do
+		if [ -f "$_props" ] && grep -Eq '^[[:space:]]*allow-external-apps[[:space:]]*=[[:space:]]*true[[:space:]]*$' "$_props"; then
+			_allow_ext=1
+			break
+		fi
+	done
+	if [ "$_allow_ext" -eq 0 ]; then
+		echo "$SCRIPTNAME: warning: allow-external-apps is not set to true in termux.properties; external apps may fail to load this file" >&2
+	fi
 fi
 
 case "${TERMUX__USER_ID:-}" in ''|*[!0-9]*|0[0-9]*) TERMUX__USER_ID=0;; esac
