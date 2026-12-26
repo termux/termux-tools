@@ -36,6 +36,10 @@ if [ $# != 1 ]; then
 fi
 
 FILE="$1"
+if [ -d "$FILE" ]; then
+	echo "$SCRIPTNAME: cannot open directory '$FILE': not a regular file" >&2
+	exit 1
+fi
 if [ -f "$FILE" ]; then
 	FILE=$(realpath "$FILE")
 	_allow_ext=0
