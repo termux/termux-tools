@@ -33,6 +33,9 @@ show_help() {
 	echo "  autoclean            - Remove all outdated packages from $TERMUX_APP_PACKAGE_MANAGER"
 	echo '                         cache.'
 	echo
+	echo '  autoremove           - Remove unneeded packages that were installed as'
+	echo '                         dependencies.'
+	echo
 	echo "  clean                - Remove all packages from $TERMUX_APP_PACKAGE_MANAGER cache."
 	[ -n "$cache_size" ] &&
 	echo "                         Using $cache_size now."
@@ -430,6 +433,25 @@ update_apt_cache() {
 	fi
 }
 
+pacman_autoremove() {
+	local output
+	if ! output=$(pacman -Qdtq 2>&1); then
+		if [ -n "$output" ]; then
+			printf '%s\n' "$output" >&2
+			return 1
+		fi
+		echo "No unused packages found."
+		return 0
+	fi
+	if [ -z "$output" ]; then
+		echo "No unused packages found."
+		return 0
+	fi
+	local -a orphans=()
+	mapfile -t orphans <<< "$output"
+	pacman -Rns "$@" "${orphans[@]}"
+}
+
 force_check_mirror=false
 if [ "${1-}" = "--check-mirror" ]; then
 	force_check_mirror=true
@@ -451,6 +473,7 @@ case "$TERMUX_APP_PACKAGE_MANAGER" in
 			sh*|inf*) apt show "$@";;
 			add|i*) select_mirror; update_apt_cache; apt install "$@";;
 			autoc*) apt autoclean;;
+			autor*) apt autoremove "$@";;
 			cl*) apt clean;;
 			list-a*) apt list "$@";;
 			list-i*) apt list --installed "$@";;
@@ -467,6 +490,7 @@ case "$TERMUX_APP_PACKAGE_MANAGER" in
 			sh*|inf*) pacman -Qi "$@";;
 			add|i*) pacman -Sy --needed "$@";;
 			autoc*) pacman -Sc;;
+			autor*) pacman_autoremove "$@";;
 			cl*) pacman -Scc;;
 			list-a*) pacman -Sl "$@";;
 			list-i*) pacman -Q "$@";;
